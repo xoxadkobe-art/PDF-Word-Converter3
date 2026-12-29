@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DocFlow — Private PDF &amp; Word Converter</title>
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Reliable Client-Side Conversion Libraries -->
+  <!-- PDF.js for reading PDF documents -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- docx.js for generating real .docx Word files -->
+  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+  <!-- Mammoth.js for converting .docx to semantic HTML (tables, images, text) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+  <!-- html2pdf.js for rendering HTML into downloadable PDF files -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <path d="m9 15 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>DocFlow</h1>
+          <p class="subtitle">Private in-browser document converter</p>
+        </div>
+      </div>
+      <div class="privacy-pill" title="Files never leave your device">
+        <span class="dot"></span> 100% Local Processing
+      </div>
+    </header>
+
+    <main class="card">
+      <!-- iOS-style Segmented Control -->
+      <div class="segmented-control" role="tablist" aria-label="Conversion mode">
+        <button class="segment active" role="tab" aria-selected="true" data-mode="pdf-to-word" id="tab-pdf">
+          PDF to Word
+        </button>
+        <button class="segment" role="tab" aria-selected="false" data-mode="word-to-pdf" id="tab-word">
+          Word to PDF
+        </button>
+      </div>
+
+      <!-- Mode Instructions -->
+      <div class="mode-info">
+        <h2 id="mode-title">Convert PDF to Editable Word (.docx)</h2>
+        <p id="mode-desc">Upload a PDF to extract text, headings, and structure into a real Microsoft Word document.</p>
+      </div>
+
+      <!-- PDF-to-Word Option -->
+      <div class="options-row" id="pdf-options">
+        <label class="toggle-label">
+          <input type="checkbox" id="preserve-visuals" />
+          <span class="toggle-switch"></span>
+          <span>Preserve exact visual layout (embeds pages as images instead of editable text)</span>
+        </label>
+      </div>
+
+      <!-- Drag & Drop Upload Zone -->
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload file">
+        <input type="file" id="file-input" accept=".pdf,application/pdf" hidden />
+        <div class="dropzone-icon" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <p class="dropzone-title">Drag &amp; drop your file here</p>
+        <p class="dropzone-sub">or <span class="link-text">browse from your device</span></p>
+        <p class="dropzone-hint" id="file-hint">Supports .pdf files</p>
+      </div>
+
+      <!-- Selected File Card -->
+      <div class="file-card hidden" id="file-card">
+        <div class="file-badge" id="file-badge">PDF</div>
+        <div class="file-details">
+          <p class="file-name" id="file-name">document.pdf</p>
+          <p class="file-size" id="file-size">0 KB</p>
+        </div>
+        <button class="icon-btn" id="remove-file" aria-label="Remove file" title="Remove file">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="progress-wrap hidden" id="progress-wrap">
+        <div class="progress-header">
+          <span id="progress-label">Preparing...</span>
+          <span id="progress-percent">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-bar" id="progress-bar"></div>
+        </div>
+      </div>
+
+      <!-- Error Banner -->
+      <div class="alert error hidden" id="error-box" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span id="error-text"></span>
+      </div>
+
+      <!-- Success Banner -->
+      <div class="alert success hidden" id="success-box" role="status">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+        <span id="success-text">Conversion complete! Your file is ready.</span>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="actions">
+        <button class="btn btn-primary" id="convert-btn" disabled>Convert to Word</button>
+        <a class="btn btn-success hidden" id="download-btn" download>Download File</a>
+        <button class="btn btn-secondary hidden" id="reset-btn">Convert Another</button>
+      </div>
+    </main>
+
+    <!-- Honest Limitations Section -->
+    <section class="limitations card-subtle">
+      <h3>Conversion Limitations &amp; Privacy</h3>
+      <ul>
+        <li><strong>100% Local &amp; Secure:</strong> Files are processed strictly in your browser memory. Nothing is uploaded to any server, and temporary download URLs are cleared automatically when you remove a file or close the tab.</li>
+        <li><strong>PDF to Word:</strong> Editable text mode reconstructs paragraphs, headings, and page breaks cleanly, but complex multi-column layouts, custom fonts, and vector graphics may shift. For scanned PDFs or exact visual fidelity, toggle <em>Preserve exact visual layout</em> above.</li>
+        <li><strong>Word to PDF:</strong> Standard text, headings, lists, tables, and embedded images are preserved via HTML rendering. Advanced Word features (macros, Track Changes, complex floating text boxes, or exact custom page headers/footers) may differ slightly from Microsoft Word.</li>
+        <li><strong>File Types:</strong> Supports <code>.pdf</code> and modern <code>.docx</code> files. Legacy binary <code>.doc</code> files and password-protected PDFs are not supported.</li>
+      </ul>
+    </section>
+
+    <footer class="footer">
+      <p>No account required • Works offline once loaded • Built for GitHub Pages</p>
+    </footer>
+  </div>
+
+  <!-- Hidden container used for rendering Word HTML to PDF -->
+  <div id="pdf-render-sandbox" aria-hidden="true"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
